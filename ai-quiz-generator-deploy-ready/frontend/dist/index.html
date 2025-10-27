@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>AI Wiki Quiz Generator</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-50 text-slate-800">
+  <div class="max-w-4xl mx-auto p-6">
+    <h1 class="text-2xl font-bold mb-2">AI Wiki Quiz Generator</h1>
+    <p class="text-sm text-slate-600 mb-4">Generate quizzes from Wikipedia articles.</p>
+
+    <div class="bg-white p-4 rounded shadow">
+      <label class="block mb-2">Wikipedia URL</label>
+      <div class="flex gap-2">
+        <input id="url" class="flex-1 border p-2 rounded" placeholder="https://en.wikipedia.org/wiki/Alan_Turing"/>
+        <button id="gen" class="px-4 py-2 bg-blue-600 text-white rounded">Generate</button>
+      </div>
+      <div id="msg" class="text-sm text-slate-500 mt-2"></div>
+    </div>
+
+    <div id="result" class="mt-6 grid grid-cols-1 lg:grid-cols-2 gap-4"></div>
+
+    <h2 class="mt-8 text-lg font-semibold">Admin</h2>
+    <div class="bg-white p-4 rounded shadow">
+      <button id="refreshLogs" class="px-3 py-1 bg-slate-100 rounded">Refresh Logs</button>
+      <pre id="logs" class="mt-2 p-2 max-h-48 overflow-auto bg-black text-white text-sm"></pre>
+    </div>
+  </div>
+
+<script>
+async function post(url,data){
+  const res = await fetch(url, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(data)});
+  if(!res.ok){ const t = await res.text(); throw new Error(t||res.status); }
+  return res.json();
+}
+document.getElementById('gen').addEventListener('click', async ()=>{
+  const url = document.getElementById('url').value.trim();
+  if(!url){ alert('Enter URL'); return; }
+  document.getElementById('msg').innerText = 'Generating...';
+  try{
+    const data = await post('/generate_quiz', {url});
+    document.getElementById('msg').innerText = 'Done';
+    renderResult(data.full_quiz_data);
+  }catch(e){ document.getElementById('msg').innerText = 'Error: '+e.message; }
+});
+function renderResult(d){
+  const out = document.getElementById('result'); out.innerHTML='';
+  const sumCard = document.createElement('div'); sumCard.className='bg-white p-4 rounded shadow';
+  sumCard.innerHTML = `<h3 class="font-semibold">${d.title}</h3><p class="text-sm text-slate-600">${d.summary}</p>`;
+  out.appendChild(sumCard);
+  const quizCard = document.createElement('div'); quizCard.className='bg-white p-4 rounded shadow';
+  let html = '<h3 class="font-semibold">Quiz</h3>';
+  d.quiz.forEach((q,i)=>{
+    html += `<div class="mt-2"><div class="font-medium">Q${i+1}: ${q.question}</div><ol class="pl-5 list-decimal">`;
+    q.options.forEach(o=> html += `<li>${o}</li>`);
+    html += `</ol><div class="text-xs text-slate-500">Explanation: ${q.explanation}</div></div>`;
+  });
+  quizCard.innerHTML = html;
+  out.appendChild(quizCard);
+}
+
+document.getElementById('refreshLogs').addEventListener('click', async ()=>{
+  try{
+    const res = await fetch('/logs');
+    const j = await res.json();
+    document.getElementById('logs').innerText = (j.logs || []).join('\n');
+  }catch(e){ document.getElementById('logs').innerText = 'Error fetching logs'; }
+});
+</script>
+</body>
+</html>

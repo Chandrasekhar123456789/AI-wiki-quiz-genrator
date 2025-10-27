@@ -1,0 +1,28 @@
+version: '3.8'
+services:
+  web:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      - DATABASE_URL=postgresql://postgres:postgres@db:5432/quiz_db
+      - LLM_PROVIDER=
+      - LLM_RETRY_ATTEMPTS=3
+      - LLM_RETRY_DELAY=2
+    depends_on:
+      - db
+    volumes:
+      - ./backend/logs:/app/backend/logs
+  db:
+    image: postgres:15
+    restart: always
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: quiz_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - db_data:/var/lib/postgresql/data
+volumes:
+  db_data:

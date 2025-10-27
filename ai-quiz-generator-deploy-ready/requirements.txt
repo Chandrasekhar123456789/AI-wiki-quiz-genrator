@@ -1,0 +1,13 @@
+fastapi
+uvicorn[standard]
+requests
+beautifulsoup4
+sqlalchemy
+pydantic
+python-dotenv
+tenacity
+# For Gemini via LangChain (optional)
+# langchain
+# langchain-google-genai
+# For postgres in production
+# psycopg2-binary
